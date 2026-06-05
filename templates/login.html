@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول — نظام إدارة الأسطول</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <style>
+        .fp-success { color:var(--success);font-size:13px;text-align:center;padding:8px;background:var(--success-bg);border-radius:6px; }
+        .fp-step    { display:none; }
+        .fp-otp-hint{ color:var(--warning);font-size:13px;text-align:center;margin-top:6px;font-weight:600; }
+    </style>
+</head>
+<body class="login-page">
+
+<!-- License overlay -->
+<div class="license-overlay" id="license-overlay">
+    <div class="license-card">
+        <div class="license-card__icon">🔒</div>
+        <div class="license-card__title">انتهت فترة تشغيل البرنامج</div>
+        <div class="license-card__msg">أدخل رمز التفعيل للاستمرار</div>
+        <input type="text" class="license-card__input" id="license-code"
+               placeholder="XXXXXXXX" maxlength="20"
+               oninput="this.value=this.value.toUpperCase()">
+        <button class="license-card__submit" onclick="doActivate()">تفعيل البرنامج</button>
+        <div class="license-card__error" id="license-error">❌ رمز التفعيل غير صحيح</div>
+        <div class="license-card__hint">للحصول على رمز التفعيل تواصل مع المورد</div>
+    </div>
+</div>
+
+<!-- Login -->
+<div class="login-wrap">
+    <div class="login-brand">
+        <span class="login-brand__icon">🚘</span>
+        <h1 class="login-brand__title">نظام إدارة الأسطول</h1>
+        <p class="login-brand__sub">إدارة السائقين والمركبات</p>
+    </div>
+    <div class="login-card">
+        <div class="trial-banner" id="trial-banner"></div>
+        <div class="form-group">
+            <label class="form-label">اسم المستخدم</label>
+            <input type="text" class="form-control" id="username" autocomplete="username">
+        </div>
+        <div class="form-group">
+            <label class="form-label">كلمة المرور</label>
+            <input type="password" class="form-control" id="password" autocomplete="current-password">
+        </div>
+        <button class="login-card__submit" id="login-btn" onclick="doLogin()">دخول إلى النظام</button>
+        <div class="login-card__error" id="login-error"></div>
+        <div style="text-align:center;margin-top:14px">
+            <button onclick="showForgotPassword()"
+                    style="background:none;border:none;color:var(--primary);font-size:13px;cursor:pointer;font-family:var(--font);text-decoration:underline">
+                نسيت كلمة المرور؟
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Forgot Password Modal -->
+<div class="modal-overlay" id="modal-forgot">
+<div class="modal" style="max-width:420px">
+    <div class="modal__header">
+        <div class="modal__title">استعادة كلمة المرور</div>
+        <button class="modal__close" onclick="Modal.close('modal-forgot')">✕</button>
+    </div>
+    <div class="modal__body">
+        <div id="fp-msg" style="display:none;margin-bottom:12px"></div>
+
+        <!-- Step 1: Enter username -->
+        <div id="fp-step1">
+            <p style="font-size:13px;color:var(--text-2);margin-bottom:14px">
+                أدخل اسم المستخدم وسيصلك رمز التحقق على واتساب
+            </p>
+            <div class="form-group">
+                <label class="form-label">اسم المستخدم</label>
+                <input type="text" class="form-control" id="fp-username" placeholder="admin">
+            </div>
+            <button class="btn btn--primary" style="width:100%" onclick="requestOtp()">إرسال رمز التحقق</button>
+        </div>
+
+        <!-- Step 2: Enter OTP -->
+        <div id="fp-step2" style="display:none">
+            <p style="font-size:13px;color:var(--text-2);margin-bottom:14px">أدخل رمز التحقق المرسل على واتساب</p>
+            <div class="form-group">
+                <label class="form-label">رمز التحقق (6 أرقام)</label>
+                <input type="text" class="form-control" id="fp-otp"
+                       maxlength="6" placeholder="123456"
+                       style="text-align:center;letter-spacing:4px;font-size:20px;font-family:var(--font-mono)">
+            </div>
+            <div class="fp-otp-hint" id="fp-otp-hint" style="display:none"></div>
+            <button class="btn btn--primary" style="width:100%;margin-top:8px" onclick="verifyOtp()">تحقق من الرمز</button>
+        </div>
+
+        <!-- Step 3: Set new password -->
+        <div id="fp-step3" style="display:none">
+            <input type="hidden" id="fp-otp-val">
+            <p style="font-size:13px;color:var(--text-2);margin-bottom:14px">أدخل كلمة المرور الجديدة</p>
+            <div class="form-group">
+                <label class="form-label">كلمة المرور الجديدة</label>
+                <input type="password" class="form-control" id="fp-new-pass" placeholder="••••••••">
+            </div>
+            <div class="form-group">
+                <label class="form-label">تأكيد كلمة المرور</label>
+                <input type="password" class="form-control" id="fp-confirm-pass" placeholder="••••••••">
+            </div>
+            <button class="btn btn--primary" style="width:100%" onclick="doResetPassword()">حفظ كلمة المرور</button>
+        </div>
+    </div>
+</div>
+</div>
+
+<script src="/static/js/login.js"></script>
+</body>
+</html>

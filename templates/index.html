@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الأسطول</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+
+<!-- Topbar -->
+<header class="topbar">
+    <div class="topbar__brand">🚘 <span>إدارة الأسطول</span></div>
+    <div class="topbar__search">
+        <span class="topbar__search-icon">⌕</span>
+        <input type="text" id="search-input" placeholder="ابحث عن سائق أو مركبة..." oninput="Search.query(this.value)">
+        <div class="search-results" id="search-results"></div>
+    </div>
+    <button class="topbar__notif" onclick="Nav.show('alerts')">
+        🔔<span class="topbar__notif-badge" id="notif-count">0</span>
+    </button>
+    <div class="topbar__user" style="cursor:pointer" onclick="ChangePassword.open()" title="تغيير كلمة المرور">
+        <div class="topbar__avatar" id="user-initial">م</div>
+        <div>
+            <div id="user-name" style="font-size:13px;font-weight:600"></div>
+            <div id="user-role-label" style="font-size:10px;opacity:.7"></div>
+        </div>
+    </div>
+    <button class="topbar__logout" onclick="Auth.logout()">خروج</button>
+</header>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar__section">
+        <span class="sidebar__label">الرئيسية</span>
+        <div class="nav-item active" id="nav-dashboard" onclick="Nav.show('dashboard')">
+            <span class="nav-item__icon">📊</span> لوحة التحكم
+        </div>
+    </div>
+    <div class="sidebar__section" id="nav-section-ops">
+        <span class="sidebar__label">العمليات</span>
+        <div class="nav-item" id="nav-drivers"     onclick="Nav.show('drivers')">    <span class="nav-item__icon">👤</span> السائقون</div>
+        <div class="nav-item" id="nav-vehicles"    onclick="Nav.show('vehicles')">   <span class="nav-item__icon">🚗</span> المركبات</div>
+        <div class="nav-item" id="nav-maintenance" onclick="Nav.show('maintenance')"><span class="nav-item__icon">🔧</span> الصيانة</div>
+        <div class="nav-item" id="nav-accidents"   onclick="Nav.show('accidents')">
+            <span class="nav-item__icon">🚨</span> الحوادث
+            <span class="nav-item__badge" id="badge-accidents" style="display:none">0</span>
+        </div>
+    </div>
+    <div class="sidebar__section">
+        <span class="sidebar__label">المتابعة</span>
+        <div class="nav-item" id="nav-alerts" onclick="Nav.show('alerts')">
+            <span class="nav-item__icon">🔔</span> التنبيهات
+            <span class="nav-item__badge nav-item__badge--warn" id="badge-alerts" style="display:none">0</span>
+        </div>
+    </div>
+    <div class="sidebar__section" id="nav-section-reports" style="display:none">
+        <span class="sidebar__label">التقارير</span>
+        <div class="nav-item" id="nav-reports" onclick="Nav.show('reports')">
+            <span class="nav-item__icon">📈</span> تقارير المشرفين
+        </div>
+    </div>
+    <div class="sidebar__section" id="nav-section-admin" style="display:none">
+        <span class="sidebar__label">الإدارة</span>
+        <div class="nav-item" id="nav-users" onclick="Nav.show('users')">
+            <span class="nav-item__icon">👥</span> إدارة المشرفين
+        </div>
+    </div>
+    <div class="sidebar__section" id="nav-section-rental" style="display:none">
+        <span class="sidebar__label">الإيجار</span>
+        <div class="nav-item" id="nav-rental-report" onclick="Nav.show('rental-report')">
+            <span class="nav-item__icon">💰</span> تقرير الإيجار
+        </div>
+        <div class="nav-item" id="nav-companies" onclick="Nav.show('companies')">
+            <span class="nav-item__icon">🏢</span> شركات الإيجار
+        </div>
+    </div>
+</nav>
+
+<!-- Main -->
+<main class="main">
+
+    <!-- Dashboard -->
+    <section class="page active" id="page-dashboard">
+        <div class="page-header">
+            <div><h1 class="page-title">لوحة التحكم</h1><p class="page-sub" id="date-display"></p></div>
+        </div>
+        <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-card__icon kpi-card__icon--blue">👤</div><div><div class="kpi-card__value kpi-card__value--blue" id="kpi-drivers">—</div><div class="kpi-card__label">إجمالي السائقين</div></div></div>
+            <div class="kpi-card"><div class="kpi-card__icon kpi-card__icon--green">🚗</div><div><div class="kpi-card__value kpi-card__value--green" id="kpi-vehicles">—</div><div class="kpi-card__label">إجمالي المركبات</div></div></div>
+            <div class="kpi-card"><div class="kpi-card__icon kpi-card__icon--yellow">⚠️</div><div><div class="kpi-card__value kpi-card__value--yellow" id="kpi-expiring">—</div><div class="kpi-card__label">وثائق تنتهي قريباً</div></div></div>
+            <div class="kpi-card"><div class="kpi-card__icon kpi-card__icon--red">🚨</div><div><div class="kpi-card__value kpi-card__value--red" id="kpi-accidents">—</div><div class="kpi-card__label">حوادث مفتوحة</div></div></div>
+        </div>
+        <div class="alerts-panel" id="dash-alerts-panel" style="display:none">
+            <div class="alerts-panel__header">
+                <div class="alerts-panel__title">🔔 تنبيهات فورية</div>
+                <button class="btn btn--secondary btn--sm" onclick="Nav.show('alerts')">عرض الكل</button>
+            </div>
+            <div id="dash-alerts-list"></div>
+        </div>
+        <div class="dash-grid">
+            <div class="card"><div class="card__header"><div class="card__title">🔧 آخر الصيانات</div></div><div class="card__body" id="dash-maintenance"></div></div>
+            <div class="card"><div class="card__header"><div class="card__title">🚨 حوادث مفتوحة</div></div><div class="card__body" id="dash-accidents"></div></div>
+        </div>
+    </section>
+
+    <!-- Drivers -->
+    <section class="page" id="page-drivers">
+        <div class="page-header">
+            <div><h1 class="page-title">السائقون</h1><p class="page-sub">إدارة بيانات السائقين</p></div>
+            <button class="btn btn--primary" id="btn-add-driver" onclick="DriverModal.open()">+ إضافة سائق</button>
+        </div>
+        <div class="card">
+            <div class="card__header">
+                <input type="text" class="form-control" style="max-width:300px" placeholder="بحث..." oninput="Drivers.load(this.value)">
+                <span class="page-sub" id="drivers-count"></span>
+            </div>
+            <div class="table-wrap">
+                <table><thead><tr>
+                    <th>السائق</th><th>رقم الهوية</th><th>الجوال</th>
+                    <th>انتهاء الإقامة</th><th>انتهاء الرخصة</th>
+                    <th>المركبة</th><th id="th-supervisor" style="display:none">المشرف</th><th>إجراءات</th>
+                </tr></thead><tbody id="drivers-table"></tbody></table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Driver detail -->
+    <section class="page" id="page-driver-detail">
+        <div class="page-header">
+            <div class="btn-group">
+                <button class="btn btn--secondary btn--sm" onclick="Nav.show('drivers')">← رجوع</button>
+                <h1 class="page-title" id="detail-driver-name">—</h1>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn--secondary btn--sm" onclick="window.print()">🖨 طباعة</button>
+                <button class="btn btn--primary btn--sm" id="detail-edit-btn" style="display:none">✏️ تعديل</button>
+            </div>
+        </div>
+        <div id="driver-detail-content"></div>
+    </section>
+
+    <!-- Vehicles -->
+    <section class="page" id="page-vehicles">
+        <div class="page-header">
+            <div><h1 class="page-title">المركبات</h1><p class="page-sub">إدارة بيانات المركبات</p></div>
+            <button class="btn btn--primary" id="btn-add-vehicle" onclick="VehicleModal.open()">+ إضافة مركبة</button>
+        </div>
+        <div class="card">
+            <div class="card__header">
+                <input type="text" class="form-control" style="max-width:300px" placeholder="بحث..." oninput="Vehicles.load(this.value)">
+            </div>
+            <div class="table-wrap">
+                <table><thead><tr>
+                    <th>رقم اللوحة</th><th>النوع / الموديل</th><th>رقم الهيكل</th>
+                    <th>انتهاء الاستمارة</th><th>الحالة</th><th>السائق</th>
+                    <th>شركة الإيجار</th><th>الإيجار/شهر</th>
+                    <th id="th-v-supervisor" style="display:none">المشرف</th><th>إجراءات</th>
+                </tr></thead><tbody id="vehicles-table"></tbody></table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Maintenance -->
+    <section class="page" id="page-maintenance">
+        <div class="page-header">
+            <div><h1 class="page-title">سجل الصيانة</h1></div>
+            <button class="btn btn--primary" id="btn-add-maint" onclick="MaintModal.open()">+ إضافة صيانة</button>
+        </div>
+        <div class="card"><div class="table-wrap">
+            <table><thead><tr>
+                <th>المركبة</th><th>نوع الصيانة</th><th>التاريخ</th>
+                <th>الكيلومترات</th><th>التكلفة</th><th>الوصف</th>
+                <th id="th-m-supervisor" style="display:none">المشرف</th>
+            </tr></thead><tbody id="maintenance-table"></tbody></table>
+        </div></div>
+    </section>
+
+    <!-- Accidents -->
+    <section class="page" id="page-accidents">
+        <div class="page-header">
+            <div><h1 class="page-title">الحوادث</h1></div>
+            <button class="btn btn--primary" id="btn-add-accident" onclick="AccidentModal.open()">+ تسجيل حادث</button>
+        </div>
+        <div class="card"><div class="table-wrap">
+            <table><thead><tr>
+                <th>المركبة</th><th>السائق</th><th>التاريخ</th><th>الوصف</th>
+                <th>نسبة الخطأ</th><th>التقدير</th><th>تقرير نجم</th><th>التقديرات</th>
+                <th id="th-a-supervisor" style="display:none">المشرف</th><th>الحالة</th><th></th>
+            </tr></thead><tbody id="accidents-table"></tbody></table>
+        </div></div>
+    </section>
+
+    <!-- Alerts -->
+    <section class="page" id="page-alerts">
+        <div class="page-header"><h1 class="page-title">التنبيهات</h1></div>
+        <div id="alerts-content"></div>
+    </section>
+
+    <!-- Reports -->
+    <section class="page" id="page-reports">
+        <div class="page-header"><h1 class="page-title">تقارير المشرفين</h1></div>
+        <div id="reports-content"></div>
+    </section>
+
+    <!-- Rental Report -->
+    <section class="page" id="page-rental-report">
+        <div class="page-header"><h1 class="page-title">تقرير الإيجار</h1></div>
+        <div id="rental-report-content"></div>
+    </section>
+
+    <!-- Rental Companies -->
+    <section class="page" id="page-companies">
+        <div class="page-header">
+            <div><h1 class="page-title">شركات الإيجار</h1><p class="page-sub">إدارة شركات تأجير المركبات</p></div>
+            <button class="btn btn--primary" onclick="CompanyModal.open()">+ إضافة شركة</button>
+        </div>
+        <div class="card"><div class="table-wrap">
+            <table><thead><tr>
+                <th>اسم الشركة</th><th>الجوال</th><th>البريد</th>
+                <th>المركبات</th><th>الإيجار الشهري</th><th>إجراءات</th>
+            </tr></thead><tbody id="companies-table"></tbody></table>
+        </div></div>
+    </section>
+
+    <!-- Users management -->
+    <section class="page" id="page-users">
+        <div class="page-header">
+            <div><h1 class="page-title">إدارة المشرفين</h1><p class="page-sub">إضافة وتعديل ونقل صلاحيات المشرفين</p></div>
+            <button class="btn btn--primary" onclick="UserModal.open()">+ إضافة مشرف</button>
+        </div>
+        <div class="card"><div class="table-wrap">
+            <table><thead><tr>
+                <th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>البريد</th>
+                <th>السائقون</th><th>المركبات</th><th>تاريخ الإضافة</th><th>إجراءات</th>
+            </tr></thead><tbody id="users-table"></tbody></table>
+        </div></div>
+    </section>
+
+</main>
+
+<!-- ═══════════════════════ MODALS ═══════════════════════ -->
+
+<!-- Driver modal -->
+<div class="modal-overlay" id="modal-driver">
+<div class="modal modal--wide">
+    <div class="modal__header">
+        <div class="modal__title" id="modal-driver-title">إضافة سائق</div>
+        <button class="modal__close" onclick="Modal.close('modal-driver')">✕</button>
+    </div>
+    <div class="modal__body">
+        <input type="hidden" id="d-id">
+        <div class="form-section">📎 الصور والوثائق</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+            <div class="form-group"><label class="form-label">الصورة الشخصية</label>
+                <div class="upload-btn" id="upbtn-photo"><input type="file" id="upfile-photo" accept="image/*" onchange="Upload.preview(this,'upbtn-photo')">
+                <span class="upload-btn__icon">📷</span><span class="upload-btn__label">رفع صورة</span><span class="upload-btn__status" id="upstat-photo"></span></div></div>
+            <div class="form-group"><label class="form-label">الهوية / الإقامة</label>
+                <div class="upload-btn" id="upbtn-idcard"><input type="file" id="upfile-idcard" accept="image/*,application/pdf" onchange="Upload.preview(this,'upbtn-idcard')">
+                <span class="upload-btn__icon">🪪</span><span class="upload-btn__label">صورة أو PDF</span><span class="upload-btn__status" id="upstat-idcard"></span></div></div>
+            <div class="form-group"><label class="form-label">رخصة القيادة</label>
+                <div class="upload-btn" id="upbtn-licimg"><input type="file" id="upfile-licimg" accept="image/*,application/pdf" onchange="Upload.preview(this,'upbtn-licimg')">
+                <span class="upload-btn__icon">📄</span><span class="upload-btn__label">صورة أو PDF</span><span class="upload-btn__status" id="upstat-licimg"></span></div></div>
+            <div class="form-group"><label class="form-label">استمارة السيارة</label>
+                <div class="upload-btn" id="upbtn-vreg"><input type="file" id="upfile-vreg" accept="image/*,application/pdf" onchange="Upload.preview(this,'upbtn-vreg')">
+                <span class="upload-btn__icon">📋</span><span class="upload-btn__label">صورة أو PDF</span><span class="upload-btn__status" id="upstat-vreg"></span></div></div>
+        </div>
+        <div class="form-section">👤 البيانات الشخصية</div>
+        <div class="form-grid" style="margin-bottom:14px">
+            <div class="form-group"><label class="form-label">الاسم الكامل *</label><input type="text" class="form-control" id="d-name"></div>
+            <div class="form-group"><label class="form-label">رقم الهوية *</label><input type="text" class="form-control" id="d-idnum"></div>
+            <div class="form-group"><label class="form-label">الجوال</label><input type="text" class="form-control" id="d-phone"></div>
+            <div class="form-group"><label class="form-label">انتهاء الإقامة</label><input type="date" class="form-control" id="d-res"></div>
+            <div class="form-group"><label class="form-label">تاريخ التوظيف</label><input type="date" class="form-control" id="d-hire"></div>
+            <div class="form-group"><label class="form-label">الراتب (ر.س)</label><input type="number" class="form-control" id="d-salary"></div>
+        </div>
+        <div class="form-section">📄 رخصة القيادة</div>
+        <div class="form-grid" style="margin-bottom:14px">
+            <div class="form-group"><label class="form-label">رقم الرخصة</label><input type="text" class="form-control" id="d-licnum"></div>
+            <div class="form-group"><label class="form-label">نوع الرخصة</label>
+                <select class="form-control" id="d-lictype"><option>خاصة</option><option>عامة</option><option>مهنية</option></select></div>
+            <div class="form-group"><label class="form-label">تاريخ الإصدار</label><input type="date" class="form-control" id="d-liciss"></div>
+            <div class="form-group"><label class="form-label">تاريخ الانتهاء</label><input type="date" class="form-control" id="d-licexp"></div>
+        </div>
+        <div class="form-section">🚗 المركبة والتفويض</div>
+        <div class="form-radio-group" style="margin-bottom:14px">
+            <label class="form-radio"><input type="radio" name="veh-mode" value="existing" checked onchange="DriverModal.toggleVehicleMode()"> مركبة موجودة</label>
+            <label class="form-radio"><input type="radio" name="veh-mode" value="new" onchange="DriverModal.toggleVehicleMode()"> مركبة جديدة</label>
+            <label class="form-radio"><input type="radio" name="veh-mode" value="none" onchange="DriverModal.toggleVehicleMode()"> بدون مركبة</label>
+        </div>
+        <div id="veh-existing-sec" style="margin-bottom:14px">
+            <div class="form-group"><label class="form-label">اختر المركبة</label>
+                <select class="form-control" id="d-vid"><option value="">— اختر —</option></select></div>
+        </div>
+        <div id="veh-new-sec" style="display:none;margin-bottom:14px">
+            <div class="form-grid">
+                <div class="form-group"><label class="form-label">رقم اللوحة *</label><input type="text" class="form-control" id="nv-plate"></div>
+                <div class="form-group"><label class="form-label">نوع السيارة</label><input type="text" class="form-control" id="nv-type"></div>
+                <div class="form-group"><label class="form-label">موديل السنة</label><input type="number" class="form-control" id="nv-year"></div>
+                <div class="form-group"><label class="form-label">رقم الهيكل</label><input type="text" class="form-control" id="nv-chassis"></div>
+                <div class="form-group"><label class="form-label">تاريخ الاستمارة</label><input type="date" class="form-control" id="nv-regdate"></div>
+                <div class="form-group"><label class="form-label">انتهاء الاستمارة</label><input type="date" class="form-control" id="nv-regexp"></div>
+            </div>
+        </div>
+        <div id="auth-dates-sec" style="margin-bottom:14px">
+            <div class="form-grid">
+                <div class="form-group"><label class="form-label">بداية التفويض</label><input type="date" class="form-control" id="d-auth-start"></div>
+                <div class="form-group"><label class="form-label">نهاية التفويض</label><input type="date" class="form-control" id="d-auth-end"></div>
+            </div>
+        </div>
+        <div class="form-group"><label class="form-label">ملاحظات</label><textarea class="form-control" id="d-notes" rows="2"></textarea></div>
+    </div>
+    <div class="modal__footer">
+        <button class="btn btn--secondary" onclick="Modal.close('modal-driver')">إلغاء</button>
+        <button class="btn btn--primary" onclick="Drivers.save()">💾 حفظ</button>
+    </div>
+</div>
+</div>
+
+<!-- Vehicle modal -->
+<div class="modal-overlay" id="modal-vehicle">
+<div class="modal">
+    <div class="modal__header"><div class="modal__title" id="modal-vehicle-title">إضافة مركبة</div><button class="modal__close" onclick="Modal.close('modal-vehicle')">✕</button></div>
+    <div class="modal__body">
+        <input type="hidden" id="v-id">
+        <div class="form-grid">
+            <div class="form-group"><label class="form-label">رقم اللوحة *</label><input type="text" class="form-control" id="v-plate"></div>
+            <div class="form-group"><label class="form-label">نوع السيارة</label><input type="text" class="form-control" id="v-type"></div>
+            <div class="form-group"><label class="form-label">الموديل</label><input type="number" class="form-control" id="v-year"></div>
+            <div class="form-group"><label class="form-label">رقم الهيكل</label><input type="text" class="form-control" id="v-chassis"></div>
+            <div class="form-group"><label class="form-label">تاريخ الاستمارة</label><input type="date" class="form-control" id="v-regd"></div>
+            <div class="form-group"><label class="form-label">انتهاء الاستمارة</label><input type="date" class="form-control" id="v-rege"></div>
+            <div class="form-group" style="grid-column:1/-1"><label class="form-label">الحالة</label>
+                <select class="form-control" id="v-status"><option value="active">نشطة</option><option value="maintenance">صيانة</option><option value="inactive">متوقفة</option></select></div>
+        </div>
+        <div class="form-section" style="margin-top:8px">💰 بيانات الإيجار</div>
+        <div class="form-grid">
+            <div class="form-group"><label class="form-label">شركة الإيجار</label>
+                <select class="form-control" id="v-rental-company"></select></div>
+            <div class="form-group"><label class="form-label">قيمة الإيجار الشهري (ر.س)</label>
+                <input type="number" class="form-control" id="v-monthly-rent" placeholder="0"></div>
+            <div class="form-group"><label class="form-label">بداية عقد الإيجار</label>
+                <input type="date" class="form-control" id="v-rent-start"></div>
+            <div class="form-group"><label class="form-label">نهاية عقد الإيجار</label>
+                <input type="date" class="form-control" id="v-rent-end"></div>
+        </div>
+    </div>
+    <div class="modal__footer"><button class="btn btn--secondary" onclick="Modal.close('modal-vehicle')">إلغاء</button><button class="btn btn--primary" onclick="Vehicles.save()">حفظ</button></div>
+</div>
+</div>
+
+<!-- Maintenance modal -->
+<div class="modal-overlay" id="modal-maintenance">
+<div class="modal">
+    <div class="modal__header"><div class="modal__title">إضافة صيانة</div><button class="modal__close" onclick="Modal.close('modal-maintenance')">✕</button></div>
+    <div class="modal__body">
+        <div class="form-grid">
+            <div class="form-group" style="grid-column:1/-1"><label class="form-label">المركبة *</label><select class="form-control" id="m-vehicle"></select></div>
+            <div class="form-group"><label class="form-label">نوع الصيانة *</label>
+                <select class="form-control" id="m-type"><option>تغيير زيت</option><option>فحص دوري</option><option>إصلاح</option><option>تغيير إطارات</option><option>فحص فرامل</option><option>أخرى</option></select></div>
+            <div class="form-group"><label class="form-label">التاريخ *</label><input type="date" class="form-control" id="m-date"></div>
+            <div class="form-group"><label class="form-label">الكيلومترات</label><input type="number" class="form-control" id="m-km"></div>
+            <div class="form-group"><label class="form-label">التكلفة (ر.س)</label><input type="number" class="form-control" id="m-cost"></div>
+            <div class="form-group" style="grid-column:1/-1"><label class="form-label">الوصف</label><textarea class="form-control" id="m-desc" rows="2"></textarea></div>
+        </div>
+    </div>
+    <div class="modal__footer"><button class="btn btn--secondary" onclick="Modal.close('modal-maintenance')">إلغاء</button><button class="btn btn--primary" onclick="Maintenance.save()">حفظ</button></div>
+</div>
+</div>
+
+<!-- Accident modal -->
+<div class="modal-overlay" id="modal-accident">
+<div class="modal modal--wide">
+    <div class="modal__header"><div class="modal__title" id="modal-accident-title">تسجيل حادث</div><button class="modal__close" onclick="Modal.close('modal-accident')">✕</button></div>
+    <div class="modal__body">
+        <input type="hidden" id="a-id">
+        <div class="form-grid" style="margin-bottom:14px">
+            <div class="form-group"><label class="form-label">المركبة *</label><select class="form-control" id="a-vehicle"></select></div>
+            <div class="form-group"><label class="form-label">السائق</label><select class="form-control" id="a-driver"></select></div>
+            <div class="form-group"><label class="form-label">تاريخ الحادث *</label><input type="date" class="form-control" id="a-date"></div>
+            <div class="form-group"><label class="form-label">نسبة الخطأ (%)</label><input type="number" class="form-control" id="a-fault" min="0" max="100"></div>
+            <div class="form-group"><label class="form-label">قيمة التقدير (ر.س)</label><input type="number" class="form-control" id="a-estimate"></div>
+            <div class="form-group"><label class="form-label">الحالة</label><select class="form-control" id="a-status"><option value="open">مفتوح</option><option value="closed">مغلق</option></select></div>
+            <div class="form-group" style="grid-column:1/-1"><label class="form-label">وصف الحادث</label><textarea class="form-control" id="a-desc" rows="3"></textarea></div>
+        </div>
+        <div class="form-section">📁 المستندات</div>
+        <div class="form-grid" style="margin-top:14px">
+            <div class="form-group"><label class="form-label">تقرير نجم ⭐</label>
+                <div class="upload-btn" id="upbtn-anjm"><input type="file" id="upfile-anjm" accept="image/*,application/pdf" onchange="Upload.preview(this,'upbtn-anjm')">
+                <span class="upload-btn__icon">⭐</span><span class="upload-btn__label">صورة أو PDF</span><span class="upload-btn__status" id="upstat-anjm"></span></div>
+                <a class="btn btn--secondary btn--sm" id="link-anjm" href="#" target="_blank" style="margin-top:6px;display:none">📎 عرض</a></div>
+            <div class="form-group"><label class="form-label">ملف التقديرات 📊</label>
+                <div class="upload-btn" id="upbtn-aest"><input type="file" id="upfile-aest" accept="image/*,application/pdf" onchange="Upload.preview(this,'upbtn-aest')">
+                <span class="upload-btn__icon">📊</span><span class="upload-btn__label">يمكن الرفع لاحقاً</span><span class="upload-btn__status" id="upstat-aest"></span></div>
+                <a class="btn btn--secondary btn--sm" id="link-aest" href="#" target="_blank" style="margin-top:6px;display:none">📎 عرض</a></div>
+        </div>
+    </div>
+    <div class="modal__footer"><button class="btn btn--secondary" onclick="Modal.close('modal-accident')">إلغاء</button><button class="btn btn--primary" onclick="Accidents.save()">💾 حفظ</button></div>
+</div>
+</div>
+
+<!-- User modal -->
+<div class="modal-overlay" id="modal-user">
+<div class="modal">
+    <div class="modal__header"><div class="modal__title" id="modal-user-title">إضافة مشرف</div><button class="modal__close" onclick="Modal.close('modal-user')">✕</button></div>
+    <div class="modal__body">
+        <input type="hidden" id="u-id">
+        <div class="form-grid">
+            <div class="form-group"><label class="form-label">الاسم الكامل *</label><input type="text" class="form-control" id="u-name"></div>
+            <div class="form-group"><label class="form-label">اسم المستخدم *</label><input type="text" class="form-control" id="u-username"></div>
+            <div class="form-group"><label class="form-label">كلمة المرور *</label>
+                <input type="password" class="form-control" id="u-password">
+                <div id="u-pwd-hint" class="page-sub" style="margin-top:4px;display:none">اتركها فارغة للإبقاء على القديمة</div>
+            </div>
+            <div class="form-group"><label class="form-label">رقم الجوال (واتساب)</label><input type="text" class="form-control" id="u-phone" placeholder="05XXXXXXXX"></div>
+            <div class="form-group" style="grid-column:1/-1"><label class="form-label">البريد الإلكتروني</label><input type="email" class="form-control" id="u-email" placeholder="example@email.com"></div>
+        </div>
+    </div>
+    <div class="modal__footer"><button class="btn btn--secondary" onclick="Modal.close('modal-user')">إلغاء</button><button class="btn btn--primary" onclick="Users.save()">حفظ</button></div>
+</div>
+</div>
+
+<!-- Transfer modal -->
+<div class="modal-overlay" id="modal-transfer">
+<div class="modal">
+    <div class="modal__header"><div class="modal__title">نقل الصلاحيات</div><button class="modal__close" onclick="Modal.close('modal-transfer')">✕</button></div>
+    <div class="modal__body">
+        <div style="background:var(--surface-2);border-radius:var(--radius-sm);padding:12px;margin-bottom:16px;border:1px solid var(--border)">
+            <div class="page-sub">نقل من المشرف</div>
+            <div style="font-size:15px;font-weight:600;color:var(--primary);margin-top:4px" id="transfer-from-name">—</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">إلى المشرف</label>
+            <select class="form-control" id="transfer-to-id"></select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">ماذا تنقل؟</label>
+            <select class="form-control" id="transfer-what">
+                <option value="all">كل شيء (سائقون + مركبات + صيانة + حوادث)</option>
+                <option value="drivers">السائقون فقط</option>
+                <option value="vehicles">المركبات فقط</option>
+            </select>
+        </div>
+        <div id="transfer-result" class="page-sub" style="display:none;padding:10px;background:var(--success-bg);border-radius:var(--radius-sm);color:var(--success);margin-top:8px"></div>
+    </div>
+    <div class="modal__footer"><button class="btn btn--secondary" onclick="Modal.close('modal-transfer')">إلغاء</button><button class="btn btn--primary" onclick="TransferModal.execute()">تنفيذ النقل</button></div>
+</div>
+</div>
+
+<!-- Change own password modal -->
+<div class="modal-overlay" id="modal-change-password">
+<div class="modal" style="max-width:400px">
+    <div class="modal__header"><div class="modal__title">تغيير كلمة المرور</div><button class="modal__close" onclick="Modal.close('modal-change-password')">✕</button></div>
+    <div class="modal__body">
+        <div class="form-group"><label class="form-label">كلمة المرور الحالية</label><input type="password" class="form-control" id="cp-old"></div>
+        <div class="form-group"><label class="form-label">كلمة المرور الجديدة</label><input type="password" class="form-control" id="cp-new"></div>
+        <div class="form-group"><label class="form-label">تأكيد كلمة المرور</label><input type="password" class="form-control" id="cp-confirm"></div>
+        <div id="cp-error" style="display:none;color:var(--danger);font-size:13px;padding:8px;background:var(--danger-bg);border-radius:var(--radius-sm);margin-top:6px"></div>
+    </div>
+    <div class="modal__footer"><button class="btn btn--secondary" onclick="Modal.close('modal-change-password')">إلغاء</button><button class="btn btn--primary" onclick="ChangePassword.save()">حفظ</button></div>
+</div>
+</div>
+
+<!-- Company modal -->
+<div class="modal-overlay" id="modal-company">
+<div class="modal">
+    <div class="modal__header"><div class="modal__title" id="modal-company-title">إضافة شركة إيجار</div><button class="modal__close" onclick="Modal.close('modal-company')">✕</button></div>
+    <div class="modal__body">
+        <input type="hidden" id="comp-id">
+        <div class="form-grid">
+            <div class="form-group" style="grid-column:1/-1"><label class="form-label">اسم الشركة *</label><input type="text" class="form-control" id="comp-name"></div>
+            <div class="form-group"><label class="form-label">رقم الجوال</label><input type="text" class="form-control" id="comp-phone"></div>
+            <div class="form-group"><label class="form-label">البريد الإلكتروني</label><input type="email" class="form-control" id="comp-email"></div>
+            <div class="form-group" style="grid-column:1/-1"><label class="form-label">العنوان</label><input type="text" class="form-control" id="comp-address"></div>
+            <div class="form-group" style="grid-column:1/-1"><label class="form-label">ملاحظات</label><textarea class="form-control" id="comp-notes" rows="2"></textarea></div>
+        </div>
+    </div>
+    <div class="modal__footer"><button class="btn btn--secondary" onclick="Modal.close('modal-company')">إلغاء</button><button class="btn btn--primary" onclick="RentalCompanies.save()">حفظ</button></div>
+</div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="Lightbox.close()">
+    <button class="lightbox__close" onclick="Lightbox.close()">✕</button>
+    <img class="lightbox__img" id="lightbox-img" src="" style="display:none">
+    <iframe class="lightbox__pdf" id="lightbox-pdf" src="" style="display:none"></iframe>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script src="/static/js/utils.js"></script>
+<script src="/static/js/api.js"></script>
+<script src="/static/js/drivers.js"></script>
+<script src="/static/js/vehicles.js"></script>
+<script src="/static/js/maintenance.js"></script>
+<script src="/static/js/accidents.js"></script>
+<script src="/static/js/dashboard.js"></script>
+<script src="/static/js/users.js"></script>
+<script src="/static/js/rental.js"></script>
+<script src="/static/js/reports.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
